@@ -12,7 +12,7 @@ pub struct Uuid {
 pub extend Uuid with Eq::{equal, not_equal}
 
 ///|
-pub extend Uuid with Compare::{compare, op_lt, op_le, op_ge, op_gt}
+pub extend Uuid with Compare::{compare, lt, le, ge, gt}
 
 ///|
 pub extend Uuid with Hash::{hash, hash_combine}
