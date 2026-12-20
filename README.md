@@ -109,6 +109,10 @@ Windows and COM store a GUID with the first three fields little-endian: `id.byte
 
 Two programs in the repository: `moon run src/examples/01-ids` stands in a clock and a random source, and `moon run src/examples/02-tour` prints one line per feature.
 
+## Conformance
+
+CI verifies all targets on `ubuntu-26.04`, `macos-26`, and `windows-2025`, and runs a parallel `interop` job covering `scripts/check_interop.py`, `scripts/gen_vectors.py`.
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).
