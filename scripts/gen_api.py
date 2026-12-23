@@ -188,7 +188,7 @@ def parse_sources(paths: list[Path]):
                 i += 1
                 continue
 
-            if stripped.startswith("pub ") or stripped.startswith("pub(all) "):
+            if stripped.startswith("pub ") or stripped.startswith("pub(all) ") or stripped.startswith("struct "):
                 decl, consumed = collect_decl(lines, i)
                 kind, key, sig = classify(decl)
                 if key:
@@ -256,21 +256,24 @@ def parse_mbti(text: str):
             i += 1
             continue
 
-        match = re.match(r"pub(?:\(all\))? (struct|enum|suberror) (\w+)", stripped)
+        match = re.match(r"^(?:pub(?:\(all\))? )?(struct|enum|suberror|type) (\w+)", stripped)
         if match:
             kind, name = match.group(1), match.group(2)
+            if kind == "type":
+                kind = "struct"
             item = {"kind": kind, "name": name, "ctors": [], "methods": [], "impls": []}
             types.append(item)
             by_name[name] = item
             i += 1
-            while i < len(lines) and not lines[i].strip().startswith("}"):
-                body = lines[i].strip()
-                if body and not body.startswith("//"):
-                    ctor = re.match(r"(\w+)(.*)", body)
-                    if ctor:
-                        item["ctors"].append({"name": ctor.group(1), "sig": body})
+            if "{" in stripped:
+                while i < len(lines) and not lines[i].strip().startswith("}"):
+                    body = lines[i].strip()
+                    if body and not body.startswith("//"):
+                        ctor = re.match(r"(\w+)(.*)", body)
+                        if ctor:
+                            item["ctors"].append({"name": ctor.group(1), "sig": body})
+                    i += 1
                 i += 1
-            i += 1
             continue
 
         match = re.match(r"pub let (\w+) : (.+)", stripped)

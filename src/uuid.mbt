@@ -3,9 +3,9 @@
 /// ordered by its bytes, so a sorted list of time-ordered ids is in time
 /// order.
 #derive(Eq, Compare, Hash, Debug)
-pub struct Uuid {
-  priv hi : UInt64
-  priv lo : UInt64
+struct Uuid {
+  hi : UInt64
+  lo : UInt64
 }
 
 ///|

@@ -3,13 +3,13 @@
 /// supplies, keeping what the time-based versions need between calls:
 /// version 1 and 6 timestamps never repeat or go back, and version 7 ids
 /// made within one millisecond count up, so they sort in the order made.
-pub struct Generator {
-  priv clock : () -> Int64
-  priv random : &@moonseed.Source
-  priv mut last_ticks : Int64?
-  priv mut last_ticks_v6 : Int64?
-  priv mut last_millis : Int64?
-  priv mut last_counter : UInt64
+struct Generator {
+  clock : () -> Int64
+  random : &@moonseed.Source
+  mut last_ticks : Int64?
+  mut last_ticks_v6 : Int64?
+  mut last_millis : Int64?
+  mut last_counter : UInt64
 }
 
 ///|

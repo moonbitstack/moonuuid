@@ -1,6 +1,6 @@
 name = "moonbitstack/moonuuid"
 
-version = "0.2.6"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -30,7 +30,8 @@ keywords = [
   "name-based",
   "guid-format",
   "little-endian",
-  "moonbit",
+  "uuid-rs",
+  "ulid",
 ]
 
 description = "UUIDs for MoonBit: parsing and versions 1 to 8."
@@ -38,9 +39,9 @@ description = "UUIDs for MoonBit: parsing and versions 1 to 8."
 source = "src"
 
 import {
-  "moonbitstack/mooncrypt@0.5.5",
-  "moonbitstack/moonseed@0.2.2",
-  "moonbitstack/moonbase@0.6.0",
+  "moonbitstack/mooncrypt@0.7.0",
+  "moonbitstack/moonseed@0.3.0",
+  "moonbitstack/moonbase@0.7.0",
 }
 
 preferred_target = "wasm-gc"

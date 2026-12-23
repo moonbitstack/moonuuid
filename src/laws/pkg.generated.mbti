@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonuuid/laws"
+
+// Values
+pub fn law_variant_rfc_bits(Int32) -> Bool
+
+pub fn law_version_stamp_roundtrip(Int32, Int32) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

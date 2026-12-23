@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonuuid"
 
 import {
@@ -55,9 +55,7 @@ pub fn Refused::to_string(Self) -> String
 pub impl Show for Refused
 
 // Types and methods
-pub struct Generator {
-  // private fields
-}
+type Generator
 pub fn Generator::new(clock~ : () -> Int64, random~ : &@moonseed.Source) -> Self
 pub fn Generator::v1(Self, node~ : Int64, clock_seq? : Int32) -> Uuid raise Refused
 pub fn Generator::v4(Self) -> Uuid raise Refused
@@ -65,9 +63,7 @@ pub fn Generator::v6(Self, node~ : Int64, clock_seq? : Int32) -> Uuid raise Refu
 pub fn Generator::v7(Self) -> Uuid raise Refused
 
 #derive(Compare, Eq, Hash, @debug.Debug)
-pub struct Uuid {
-  // private fields
-}
+type Uuid
 pub fn Uuid::bytes(Self) -> Bytes
 pub fn Uuid::bytes_le(Self) -> Bytes
 pub fn Uuid::clock_seq(Self) -> Int32
