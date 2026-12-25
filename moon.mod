@@ -1,6 +1,6 @@
 name = "moonbitstack/moonuuid"
 
-version = "0.3.0"
+version = "0.3.1"
 
 readme = "README.md"
 
@@ -39,7 +39,7 @@ description = "UUIDs for MoonBit: parsing and versions 1 to 8."
 source = "src"
 
 import {
-  "moonbitstack/mooncrypt@0.7.0",
+  "moonbitstack/mooncrypt@0.7.1",
   "moonbitstack/moonseed@0.3.0",
   "moonbitstack/moonbase@0.7.0",
 }
