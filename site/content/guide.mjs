@@ -264,4 +264,71 @@ c232ab00-9414-11ec-b3c8-9f6bdeced846`,
       },
     ],
   },
+  {
+    id: "modern-v8",
+    no: "12",
+    title: "SHA-256 v8, drift policies, and zero-alloc codecs",
+    body: `<p><code>v8_sha256</code> implements RFC 9562 Appendix B.2 using SHA-256,
+      <code>v8_sharded</code> embeds a tenant shard key after a 48-bit millisecond timestamp,
+      and <code>Generator::new</code> merges <code>DriftPolicy</code> and <code>SubsecMode</code>
+      knobs via <code>@moonknob.Merge</code>. <code>encode_into</code> and <code>parse_utf8</code>
+      read and write directly on byte slices without allocating strings.</p>`,
+    blocks: [
+      {
+        lang: "moonbit",
+        code: `fn main raise {
+  println(@moonuuid.v8_sha256(@moonuuid.namespace_dns, b"www.example.com"))
+  let buf = @slice.MutByteSlice::alloc(36)
+  ignore(@moonuuid.namespace_dns.encode_into(buf))
+  println(@moonuuid.parse_utf8(buf.to_bytes()))
+}`,
+        out: `5c146b14-3c52-8afd-938a-375d0df1fbf6
+6ba7b810-9dad-11d1-80b4-00c04fd430c8`,
+      },
+    ],
+  },
+  {
+    id: "ulid-typeid",
+    no: "13",
+    title: "ULID and phantom-typed TypeID",
+    body: `<p><code>moonuuid/ulid</code> provides 26-character Crockford Base32 ULIDs with
+      O(1) order-preserving conversion to <code>Uuid</code>. <code>moonuuid/typeid</code>
+      lifts entity prefixes into the type system via <code>Id[Tag]</code> and
+      <code>IdPrefix</code>, preventing cross-entity key mixups at compile time.</p>`,
+    blocks: [
+      {
+        lang: "moonbit",
+        code: `fn main raise {
+  let u = @ulid.parse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
+  println(u.timestamp_ms())
+  let tid = @typeid.parse("user_01h455vb4pex5vsknk084sn02q")
+  println("\{tid.prefix()} -> \{tid.uuid()}")
+}`,
+        out: `1469922850259
+user -> 01890a5d-ac96-774b-bcce-b302099a8057`,
+      },
+    ],
+  },
+  {
+    id: "flake-ksuid-nanoid",
+    no: "14",
+    title: "KSUID, Xid, Flake, NanoID, and Cuid2",
+    body: `<p>Subpackages <code>ksuid</code>, <code>flake</code>, and <code>nanoid</code>
+      complete the identifier stack: 160-bit Base62 <code>Ksuid</code>, 96-bit <code>Xid</code>,
+      parameterized 64-bit <code>Snowflake</code>/<code>Sonyflake</code>/<code>TSID</code>,
+      unbiased bitmask-rejection <code>nanoid</code>, and SHA-3-512 <code>Cuid2Generator</code>.
+      Every sortable type implements <code>@moonuuid.SortableId</code>.</p>`,
+    blocks: [
+      {
+        lang: "moonbit",
+        code: `fn main raise {
+  let k = @ksuid.parse("0ujtsYcgvSTl8PAuAdqWYSMnLOv")
+  let x = @ksuid.Xid::parse("9m4e2mr0ui3e8a215n4g")
+  let f = @flake.Flake::of_int64(0x7FFFFFFFFFFFFFFFL, layout=@flake.tsid)
+  println("\{k.timestamp_sec()} \{x.machine()} \{f.to_tsid_string()}")
+}`,
+        out: `1507608047 6354054 7ZZZZZZZZZZZZ`,
+      },
+    ],
+  },
 ];

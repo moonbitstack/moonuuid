@@ -47,14 +47,27 @@ MUTATIONS = [
     ("the name is hashed after the namespace", "src/make.mbt", "let h = @sha1.Hasher::new()\n  h.write(space.bytes())\n  h.write(@utf8.encode(name))", "let h = @sha1.Hasher::new()\n  h.write(@utf8.encode(name))\n  h.write(space.bytes())"),
     ("braces are set aside", "src/uuid.mbt", "while start < end && chars[start] == '{' {", "while start < end && chars[start] == '[' {"),
     ("a short byte string says how long it should be", "src/uuid.mbt", "    raise Size(want=16, got=bytes.length())\n  }\n  of16(bytes)", "    raise Size(want=17, got=bytes.length())\n  }\n  of16(bytes)"),
+    ("v8_sha256 stamps version 8", "src/make.mbt", "of_digest(h.finish(), 8)", "of_digest(h.finish(), 5)"),
+    ("v8_sharded enforces shard range against shard_bits", "src/make.mbt", "if shard >> shard_bits != 0UL {", "if false {"),
+    ("parse_utf8 rejects excess hex digits", "src/codec.mbt", "if count == 32 {", "if count == 33 {"),
+    ("ULID rejects first character above '7'", "src/ulid/ulid.mbt", "if i == 0 && v > 7 {\n      raise @moonuuid.Malformed(\n        at=0,\n        reason=\"first ULID character exceeds '7' (128-bit overflow)\",\n      )\n    }", "if i == 0 && v > 8 {\n      raise @moonuuid.Malformed(\n        at=0,\n        reason=\"first ULID character exceeds '7' (128-bit overflow)\",\n      )\n    }"),
+    ("ULID monotonic generator catches 80-bit overflow", "src/ulid/ulid.mbt", "if next_rhi > 0xFFFFUL {", "if next_rhi > 0x1FFFFUL {"),
+    ("TypeID rejects suffix first character above '7'", "src/typeid/typeid.mbt", "if i == 0 && v > 7 {", "if i == 0 && v > 8 {"),
+    ("KSUID rejects 160-bit Base62 overflow", "src/ksuid/ksuid.mbt", "if carry != 0UL {\n      raise @moonuuid.Malformed(at=i, reason=\"KSUID exceeds 160-bit maximum\")\n    }", "if false {\n      raise @moonuuid.Malformed(at=i, reason=\"KSUID exceeds 160-bit maximum\")\n    }"),
+    ("Xid rejects non-zero trailing padding bits", "src/ksuid/xid.mbt", "if (v[19] & 0xFUL) != 0UL {", "if (v[19] & 0x0UL) != 0UL {"),
+    ("FlakeLayout custom enforces 63-bit sum", "src/flake/layout.mbt", "if time_bits + node_bits + seq_bits != 63 {", "if time_bits + node_bits + seq_bits != 62 {"),
+    ("NanoID rejection sampling guards alphabet upper bound", "src/nanoid/nanoid.mbt", "if idx < n {", "if idx <= n {"),
 ]
 
 FAILED = re.compile(r'^\[moonbitstack/moonuuid\] test \S+ \("([^"]+)"\) failed', re.M)
 
 
-def run_tests(target: str) -> tuple[int, list[str], str]:
+def run_tests(target: str, target_dir: str | None) -> tuple[int, list[str], str]:
+    cmd = ["moon", "test", "--target", target]
+    if target_dir:
+        cmd.extend(["--target-dir", target_dir])
     result = subprocess.run(
-        ["moon", "test", "--target", target],
+        cmd,
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -68,6 +81,7 @@ def run_tests(target: str) -> tuple[int, list[str], str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", default="wasm-gc")
+    parser.add_argument("--target-dir", default=None)
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
 
@@ -83,7 +97,7 @@ def main() -> int:
             continue
         try:
             path.write_bytes(text.replace(before, after, 1).encode("utf-8"))
-            code, failed, output = run_tests(args.target)
+            code, failed, output = run_tests(args.target, args.target_dir)
         finally:
             path.write_bytes(original)
         if "Error:" in output and "failed:" not in output and not failed:

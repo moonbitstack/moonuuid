@@ -1,36 +1,47 @@
 ---
 name: moonuuid
-description: "Make and read UUIDs in MoonBit with moonbitstack/moonuuid: every version RFC 9562 defines (1, 3, 4, 5, 6, 7, 8), any spelling read back, the canonical one written, with the clock and the randomness passed in. Use when code needs a database key that sorts by time, a stable id derived from a name, a random id, or has to parse, compare or inspect an id it was given."
+description: "Make, parse, format, and sort distributed unique identifiers in MoonBit with moonbitstack/moonuuid: RFC 9562 UUID v1-v8 (including SHA-256 and sharded v8), ULID, phantom-typed TypeID, KSUID, Xid, 64-bit Snowflake/Sonyflake/TSID, unbiased NanoID, and SHA-3 Cuid2 with explicit clock and entropy injection. Use when code needs time-ordered primary keys, type-safe prefixed IDs, zero-allocation formatting, deterministic test IDs, or cross-language UUID interop."
 ---
 
 # moonuuid
 
 ```bash
 moon add moonbitstack/moonuuid
-moon add moonbitstack/moonseed   # the random source a generator draws from
+moon add moonbitstack/moonseed   # random source for generators
 ```
 
 ```moonbit
 // moon.pkg
 import {
   "moonbitstack/moonuuid",
+  "moonbitstack/moonuuid/ulid",
+  "moonbitstack/moonuuid/typeid",
+  "moonbitstack/moonuuid/ksuid",
+  "moonbitstack/moonuuid/flake",
+  "moonbitstack/moonuuid/nanoid",
   "moonbitstack/moonseed/system",
 }
 ```
 
-## Pick a version
+## Pick an identifier family
 
-- A key that sorts in the order rows were made: version 7, from a `Generator`.
-- The same id every time for the same name: version 5, `v5(namespace, name)`.
-- Nothing to sort or derive: version 4.
+- Standard 128-bit time-ordered database key: UUIDv7 via `@moonuuid.Generator` (`gen.v7()`, `gen.v7_batch(n)`).
+- Stable hash-derived key from a name: `@moonuuid.v8_sha256(space, bytes)` (modern SHA-256) or `@moonuuid.v5(space, text)` (SHA-1).
+- 26-char Crockford Base32 time-ordered ID interchangeable with UUID: `@ulid.Ulid` / `@ulid.UlidGenerator`.
+- Prefixed, compile-time entity-safe key (`user_01h455...`): `@typeid.Id[Tag]` with `IdPrefix` or dynamic `@typeid.TypeId`.
+- 64-bit `BIGINT`-friendly positive ordered integer: `@flake.FlakeGenerator` with `@flake.snowflake`, `@flake.sonyflake`, `@flake.tsid`, or `FlakeLayout::custom`.
+- 160-bit Base62 or 96-bit compact wire ID: `@ksuid.Ksuid` or `@ksuid.Xid`.
+- Short URL-safe random token: `@nanoid.nanoid` (unbiased bitmask rejection) or `@nanoid.Cuid2Generator` (SHA-3, always starts with `[a-z]`).
 
-## Time-ordered keys
+## Time-ordered UUIDv7 with drift policy and sub-ms precision
 
 ```moonbit
 fn keys() -> @moonuuid.Generator {
   @moonuuid.Generator::new(
-    clock=() => (@env.now() * 1_000_000UL).reinterpret_as_int64(), // nanoseconds since 1970
+    clock=() => (@env.now() * 1_000_000UL).reinterpret_as_int64(),
     random=@system.source,
+    drift=@moonuuid.Refuse(50_000_000L), // tolerate <= 50ms rollback
+    subsec=@moonuuid.Frac12, // RFC 9562 §6.2 Method 3
   )
 }
 
@@ -39,37 +50,53 @@ fn next_key(gen : @moonuuid.Generator) -> String raise @moonuuid.Refused {
 }
 ```
 
-Ids made within one millisecond still count up, and if the clock steps back the next id takes the millisecond after the last one, so the order holds. A test passes its own `clock` and a fixed source instead.
+For deterministic tests, wrap any `@moonrand` PRNG via `@moonuuid.source_of(@moonrand.seeded(...))` or use `@moonseed.Replay::new(...)`.
 
-## Ids from a name
+## Phantom-typed TypeID (`Id[Tag]`)
 
 ```moonbit
-fn page_id(url : String) -> String {
-  @moonuuid.v5(@moonuuid.namespace_url, url).to_string()
+enum UserTag {}
+
+impl @typeid.IdPrefix for UserTag with fn prefix() {
+  "user"
+}
+
+fn make_user_id(
+  gen : @moonuuid.Generator,
+) -> @typeid.Id[UserTag] raise @moonuuid.Refused {
+  @typeid.Id::new(gen)
 }
 ```
 
-The namespaces are `namespace_dns`, `namespace_url`, `namespace_oid` and `namespace_x500`; any `Uuid` serves as one.
+## Zero-allocation formatting and `SortableId`
 
-## Reading an id
+```moonbit
+fn format_sortable(
+  id : &@moonuuid.SortableId,
+  dst : @slice.MutByteSlice,
+) -> Int32 raise @moonuuid.Refused {
+  id.encode_into(dst)
+}
+```
+
+`Uuid`, `Ulid`, `Id[Tag]`, `TypeId`, `Ksuid`, `Xid`, and `Flake` all implement `@moonuuid.SortableId` (`as_bytes`, `timestamp_ms`, `encode_text`, `encode_into`).
+
+## Reading and compact encodings
 
 ```moonbit
 fn describe(text : String) -> String raise @moonuuid.Refused {
-  let id = @moonuuid.parse(text) // canonical, any case, no hyphens, {braces}, urn:uuid:
+  let id = @moonuuid.parse(text)
   let version = match id.version() {
     Some(v) => v.to_string()
     None => "none"
   }
-  "\{id.to_string()} version \{version}"
+  "\{id.to_string()} version \{version} b64url=\{id.to_base64url()}"
 }
 ```
 
-`to_string()` writes the canonical lowercase form, `hex()` the 32 digits, `urn()` the URN, `bytes()` the 16 bytes, and `bytes_le()` those bytes in the order Windows keeps a GUID. `is_nil()` and `is_max()` recognise the two fixed ids. Ids compare, hash and sort by their bytes, and `ToJson` writes the canonical text.
-
 ## Things that catch people out
 
-- Nothing here reads a clock or a random source by itself: the generator takes `clock` and `random`, and the plain functions take the bytes or the time. That is what makes tests repeatable.
-- `version()` answers `None` for an id that is not an RFC 9562 one, such as the nil id or a Microsoft GUID.
-- `time()` counts 100-nanosecond intervals since 1582 for versions 1 and 6, and milliseconds since 1970 for version 7. `ticks_of` converts nanoseconds since 1970 into the former.
-- Version 2 is reserved for DCE security and is not generated.
-- `parse` raises `Malformed(at~, reason~)` with the offset where the text stopped being an id.
+- Nothing reads an OS clock, host MAC address, PID, or global RNG implicitly: pass `clock`, `random`, `node`/`machine`/`pid`, and `fingerprint` explicitly.
+- `DriftPolicy` chooses between `StepForward`, `BorrowCounter`, and `Refuse(max_drift_ns)`; excessive drift or counter saturation raises `Refused::Exceeded` (`error_class() == Exceeded`).
+- `ULID` decoding is case-insensitive with Crockford aliases (`I/L -> 1`, `O -> 0`), whereas `TypeID` v0.3 suffixes are strictly lowercase without aliases; both reject first characters above `'7'` to prevent 128-bit overflow.
+- `FlakeLayout::custom` enforces `time_bits + node_bits + seq_bits == 63`, guaranteeing every `Flake` stays a non-negative `Int64`.

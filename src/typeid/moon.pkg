@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitstack/moonuuid",
+  "moonbitstack/moonvar/slice",
+}
+
+import {
+  "moonbitstack/moonseed",
+} for "test"

@@ -1,0 +1,50 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonuuid/nanoid"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonseed",
+  "moonbitstack/moonuuid",
+}
+
+// Values
+pub fn collision_days(size~ : Int32, alphabet_size? : Int32, per_hour? : Double, probability? : Double) -> Double
+
+pub fn is_cuid(StringView, min_len? : Int32, max_len? : Int32) -> Bool
+
+pub fn mask_for(Int32) -> Int32
+
+pub fn nanoid(size? : Int32, alphabet? : Alphabet, random~ : &@moonseed.Source) -> String raise @moonuuid.Refused
+
+pub fn recommended_length(alphabet_size? : Int32, per_hour? : Double, days? : Double, probability? : Double) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Alphabet {
+  UrlSafe
+  Alphanumeric
+  Crockford
+  NoLookalikes
+  Custom(String)
+}
+pub fn Alphabet::chars(Self) -> String
+pub fn Alphabet::compare(Self, Self) -> Int32
+pub fn Alphabet::equal(Self, Self) -> Bool
+pub fn Alphabet::ge(Self, Self) -> Bool
+pub fn Alphabet::gt(Self, Self) -> Bool
+pub fn Alphabet::hash(Self) -> Int32
+pub fn Alphabet::hash_combine(Self, Hasher) -> Unit
+pub fn Alphabet::le(Self, Self) -> Bool
+pub fn Alphabet::lt(Self, Self) -> Bool
+pub fn Alphabet::not_equal(Self, Self) -> Bool
+pub fn Alphabet::to_repr(Self) -> @debug.Repr
+
+type Cuid2Generator
+pub fn Cuid2Generator::new(clock~ : () -> Int64, random~ : &@moonseed.Source, fingerprint? : String, length? : Int32, start_counter? : Int64) -> Self raise @moonuuid.Refused
+pub fn Cuid2Generator::next(Self) -> String raise @moonuuid.Refused
+
+// Type aliases
+
+// Traits

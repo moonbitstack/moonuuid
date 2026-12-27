@@ -1,0 +1,95 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonuuid/ksuid"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitstack/moonseed",
+  "moonbitstack/moonuuid",
+  "moonbitstack/moonvar/slice",
+}
+
+// Values
+pub let epoch : Int64
+
+pub let max : Ksuid
+
+pub let nil : Ksuid
+
+pub fn parse(StringView) -> Ksuid raise @moonuuid.Refused
+
+pub let xid_max : Xid
+
+pub let xid_nil : Xid
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+type Ksuid
+pub fn Ksuid::bytes(Self) -> Bytes
+pub fn Ksuid::compare(Self, Self) -> Int32
+pub fn Ksuid::encode_into(Self, @slice.MutByteSlice) -> Int32 raise @moonuuid.Refused
+pub fn Ksuid::equal(Self, Self) -> Bool
+pub fn Ksuid::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Ksuid::ge(Self, Self) -> Bool
+pub fn Ksuid::generate(clock~ : () -> Int64, random~ : &@moonseed.Source) -> Self raise @moonuuid.Refused
+pub fn Ksuid::gt(Self, Self) -> Bool
+pub fn Ksuid::hash(Self) -> Int32
+pub fn Ksuid::hash_combine(Self, Hasher) -> Unit
+pub fn Ksuid::le(Self, Self) -> Bool
+pub fn Ksuid::lt(Self, Self) -> Bool
+pub fn Ksuid::make(unix_sec~ : Int64, BytesView) -> Self raise @moonuuid.Refused
+pub fn Ksuid::not_equal(Self, Self) -> Bool
+pub fn Ksuid::of_bytes(BytesView) -> Self raise @moonuuid.Refused
+pub fn Ksuid::output(Self, &Logger) -> Unit
+pub fn Ksuid::parse(StringView) -> Self raise @moonuuid.Refused
+pub fn Ksuid::payload(Self) -> Bytes
+pub fn Ksuid::raw_timestamp(Self) -> UInt32
+pub fn Ksuid::timestamp_sec(Self) -> Int64
+pub fn Ksuid::to_json(Self) -> @json.Json
+pub fn Ksuid::to_repr(Self) -> @debug.Repr
+pub fn Ksuid::to_string(Self) -> String
+pub impl Show for Ksuid
+pub impl @json.FromJson for Ksuid
+pub impl @json.ToJson for Ksuid
+pub impl @moonuuid.SortableId for Ksuid
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+type Xid
+pub fn Xid::bytes(Self) -> Bytes
+pub fn Xid::compare(Self, Self) -> Int32
+pub fn Xid::counter(Self) -> Int32
+pub fn Xid::encode_into(Self, @slice.MutByteSlice) -> Int32 raise @moonuuid.Refused
+pub fn Xid::equal(Self, Self) -> Bool
+pub fn Xid::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Xid::ge(Self, Self) -> Bool
+pub fn Xid::gt(Self, Self) -> Bool
+pub fn Xid::hash(Self) -> Int32
+pub fn Xid::hash_combine(Self, Hasher) -> Unit
+pub fn Xid::le(Self, Self) -> Bool
+pub fn Xid::lt(Self, Self) -> Bool
+pub fn Xid::machine(Self) -> Int32
+pub fn Xid::make(unix_sec~ : Int64, machine~ : Int32, pid~ : Int32, counter~ : Int32) -> Self raise @moonuuid.Refused
+pub fn Xid::not_equal(Self, Self) -> Bool
+pub fn Xid::of_bytes(BytesView) -> Self raise @moonuuid.Refused
+pub fn Xid::output(Self, &Logger) -> Unit
+pub fn Xid::parse(StringView) -> Self raise @moonuuid.Refused
+pub fn Xid::pid(Self) -> Int32
+pub fn Xid::timestamp_sec(Self) -> Int64
+pub fn Xid::to_json(Self) -> @json.Json
+pub fn Xid::to_repr(Self) -> @debug.Repr
+pub fn Xid::to_string(Self) -> String
+pub impl Show for Xid
+pub impl @json.FromJson for Xid
+pub impl @json.ToJson for Xid
+pub impl @moonuuid.SortableId for Xid
+
+type XidGenerator
+pub fn XidGenerator::from_random(clock~ : () -> Int64, machine~ : Int32, pid~ : Int32, random~ : &@moonseed.Source) -> Self raise @moonuuid.Refused
+pub fn XidGenerator::new(clock~ : () -> Int64, machine~ : Int32, pid~ : Int32, start_counter? : Int32) -> Self raise @moonuuid.Refused
+pub fn XidGenerator::next(Self) -> Xid raise @moonuuid.Refused
+
+// Type aliases
+
+// Traits

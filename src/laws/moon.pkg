@@ -1,1 +1,11 @@
 proof_enabled = true
+
+import {
+  "moonbitstack/moonseed",
+  "moonbitstack/moonuuid",
+  "moonbitstack/moonuuid/flake",
+  "moonbitstack/moonuuid/ksuid",
+  "moonbitstack/moonuuid/typeid",
+  "moonbitstack/moonuuid/ulid",
+  "moonbitstack/moonvar/slice",
+} for "test"

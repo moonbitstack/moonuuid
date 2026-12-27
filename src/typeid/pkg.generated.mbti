@@ -1,0 +1,60 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonuuid/typeid"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitstack/moonuuid",
+  "moonbitstack/moonvar/slice",
+}
+
+// Values
+pub fn parse(StringView) -> TypeId raise @moonuuid.Refused
+
+pub fn validate_prefix(StringView) -> Unit raise @moonuuid.Refused
+
+// Errors
+
+// Types and methods
+type Id[Tag]
+pub fn[Tag : IdPrefix] Id::encode_into(Self[Tag], @slice.MutByteSlice) -> Int32 raise @moonuuid.Refused
+pub fn[Tag : IdPrefix] Id::new(@moonuuid.Generator) -> Self[Tag] raise @moonuuid.Refused
+pub fn[Tag : IdPrefix] Id::of_typeid(TypeId) -> Self[Tag] raise @moonuuid.Refused
+pub fn[Tag : IdPrefix] Id::of_uuid(@moonuuid.Uuid) -> Self[Tag] raise @moonuuid.Refused
+pub fn[Tag : IdPrefix] Id::parse(StringView) -> Self[Tag] raise @moonuuid.Refused
+pub fn[Tag : IdPrefix] Id::prefix(Self[Tag]) -> String
+pub fn[Tag] Id::suffix(Self[Tag]) -> String
+pub fn[Tag : IdPrefix] Id::to_string(Self[Tag]) -> String
+pub fn[Tag : IdPrefix] Id::to_typeid(Self[Tag]) -> TypeId raise @moonuuid.Refused
+pub fn[Tag] Id::uuid(Self[Tag]) -> @moonuuid.Uuid
+pub impl[Tag] Compare for Id[Tag]
+pub impl[Tag] Eq for Id[Tag]
+pub impl[Tag] Hash for Id[Tag]
+pub impl[Tag : IdPrefix] Show for Id[Tag]
+pub impl[Tag] @debug.Debug for Id[Tag]
+pub impl[Tag : IdPrefix] @json.FromJson for Id[Tag]
+pub impl[Tag : IdPrefix] @json.ToJson for Id[Tag]
+pub impl[Tag : IdPrefix] @moonuuid.SortableId for Id[Tag]
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+type TypeId
+pub fn TypeId::encode_into(Self, @slice.MutByteSlice) -> Int32 raise @moonuuid.Refused
+pub fn TypeId::new(StringView, @moonuuid.Generator) -> Self raise @moonuuid.Refused
+pub fn TypeId::of_uuid(StringView, @moonuuid.Uuid) -> Self raise @moonuuid.Refused
+pub fn TypeId::output(Self, &Logger) -> Unit
+pub fn TypeId::parse(StringView) -> Self raise @moonuuid.Refused
+pub fn TypeId::prefix(Self) -> String
+pub fn TypeId::suffix(Self) -> String
+pub fn TypeId::to_string(Self) -> String
+pub fn TypeId::uuid(Self) -> @moonuuid.Uuid
+pub impl Show for TypeId
+pub impl @json.FromJson for TypeId
+pub impl @json.ToJson for TypeId
+pub impl @moonuuid.SortableId for TypeId
+
+// Type aliases
+
+// Traits
+pub(open) trait IdPrefix {
+  fn prefix() -> String
+}

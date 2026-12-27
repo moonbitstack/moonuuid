@@ -1,9 +1,19 @@
 import {
   "moonbitstack/moonbase",
   "moonbitstack/moonbase/base16",
+  "moonbitstack/moonbase/base58",
+  "moonbitstack/moonbase/base64",
   "moonbitstack/mooncrypt/hash/md5",
   "moonbitstack/mooncrypt/hash/sha1",
+  "moonbitstack/mooncrypt/hash/sha2",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonrand/contract",
   "moonbitstack/moonseed",
+  "moonbitstack/moonvar/slice",
 }
+
+import {
+  "moonbitstack/moonrand",
+} for "test"

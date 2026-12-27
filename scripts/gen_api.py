@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Render the body of the API reference from the package interface.
+"""Render the body of the API reference from the package interfaces.
 
-The public surface comes from src/pkg.generated.mbti. The prose comes from the
-`///` comments in src/*.mbt. Everything is sorted, so two runs on the same
-sources produce byte-identical output; CI relies on that.
+The public surface comes from src/pkg.generated.mbti and each subpackage's
+pkg.generated.mbti. The prose comes from the `///` comments in src/**/*.mbt.
+Everything is sorted, so two runs on the same sources produce byte-identical
+output; CI relies on that.
 
 What lands in site/content/api-body.mjs is markup only: the page shell, the
 navigation and the footer come from the same pug templates the other pages use,
@@ -22,7 +23,22 @@ REPO = Path(__file__).resolve().parent.parent
 SRC = REPO / "src"
 MBTI = SRC / "pkg.generated.mbti"
 OUT = REPO / "site" / "content" / "api-body.mjs"
-SOURCES = [SRC / "uuid.mbt", SRC / "generator.mbt", SRC / "make.mbt"]
+SOURCES = [
+    SRC / "uuid.mbt",
+    SRC / "generator.mbt",
+    SRC / "make.mbt",
+    SRC / "codec.mbt",
+    SRC / "spec.mbt",
+    SRC / "config.mbt",
+]
+SUBPACKAGES = [
+    ("ulid", "ULID (`moonuuid/ulid`)", "128-bit Crockford Base32 ULIDs, monotonic UlidGenerator, and O(1) UUID bijection.", [SRC / "ulid" / "ulid.mbt"]),
+    ("typeid", "TypeID (`moonuuid/typeid`)", "TypeID v0.3 dynamic TypeId, open IdPrefix contract, and phantom-typed Id[Tag].", [SRC / "typeid" / "typeid.mbt"]),
+    ("ksuid", "KSUID & Xid (`moonuuid/ksuid`)", "160-bit Base62 Ksuid and 96-bit Base32hex Xid with explicit clock and node injection.", [SRC / "ksuid" / "ksuid.mbt", SRC / "ksuid" / "xid.mbt"]),
+    ("flake", "Flake (`moonuuid/flake`)", "Parameterized 64-bit Snowflake, Sonyflake, TSID, and custom bitfield layouts.", [SRC / "flake" / "layout.mbt", SRC / "flake" / "flake.mbt"]),
+    ("nanoid", "NanoID & Cuid2 (`moonuuid/nanoid`)", "Zero-bias bitmask rejection NanoID and SHA-3-512 Cuid2 generators.", [SRC / "nanoid" / "nanoid.mbt", SRC / "nanoid" / "cuid.mbt"]),
+    ("laws", "Formal Laws (`moonuuid/laws`)", "Seven Z3 formal proof obligations verified by moon prove.", [SRC / "laws" / "laws.mbt"]),
+]
 
 TRAIT_OF = {
     "equal": "Eq",
@@ -46,12 +62,7 @@ TRAIT_OF = {
 }
 
 
-# --------------------------------------------------------------------------
-# text helpers
-# --------------------------------------------------------------------------
-
 def js_string(value: str) -> str:
-    """A JS string literal holding `value`, newlines and all."""
     return json.dumps(value, ensure_ascii=False)
 
 
@@ -60,7 +71,6 @@ def esc(value: str) -> str:
 
 
 def inline(text: str) -> str:
-    """Escape, then turn `backticked` runs into code elements."""
     pieces = esc(text).split("`")
     out = []
     for index, piece in enumerate(pieces):
@@ -69,10 +79,18 @@ def inline(text: str) -> str:
 
 
 def render_doc(lines: list[str]) -> str:
-    text = " ".join(line.strip() for line in lines).strip()
-    if not text:
-        return ""
-    return f"<p>{inline(text)}</p>"
+    paras: list[str] = []
+    cur: list[str] = []
+    for line in lines:
+        s = line.strip()
+        if s:
+            cur.append(s)
+        elif cur:
+            paras.append(" ".join(cur))
+            cur = []
+    if cur:
+        paras.append(" ".join(cur))
+    return "".join(f"<p>{inline(p)}</p>" for p in paras)
 
 
 def plain_doc(lines: list[str]) -> str:
@@ -83,12 +101,7 @@ def attr(text: str) -> str:
     return esc(re.sub(r"\s+", " ", text).strip())
 
 
-# --------------------------------------------------------------------------
-# signature parsing
-# --------------------------------------------------------------------------
-
 def parse_fn(body: str) -> tuple[str, str, str]:
-    """Split `NAME(params) -> ret` (the part after `fn `)."""
     body = body.strip()
     name, rest = body.split("(", 1)
     depth = 1
@@ -107,7 +120,6 @@ def parse_fn(body: str) -> tuple[str, str, str]:
 
 
 def collect_decl(lines: list[str], start: int) -> tuple[str, int]:
-    """Join a declaration up to its opening brace (or the end of the line)."""
     first = lines[start].strip()
     buffer = first
     consumed = 1
@@ -125,41 +137,43 @@ def collect_decl(lines: list[str], start: int) -> tuple[str, int]:
 
 def classify(decl: str):
     text = decl.strip()
-    if text.startswith("pub(all) "):
-        text = text[len("pub(all) "):]
-    elif text.startswith("pub "):
-        text = text[len("pub "):]
+    for prefix in ("pub(all) ", "pub(open) ", "pub "):
+        if text.startswith(prefix):
+            text = text[len(prefix):]
+            break
 
     if text.startswith("struct "):
-        name = text.split()[1]
-        return "struct", name, f"struct {name}"
+        raw_name = text.split()[1]
+        name = raw_name.split("[", 1)[0]
+        return "struct", name, f"struct {raw_name}"
     if text.startswith("enum "):
-        name = text.split()[1]
-        return "enum", name, f"enum {name}"
+        raw_name = text.split()[1]
+        name = raw_name.split("[", 1)[0]
+        return "enum", name, f"enum {raw_name}"
     if text.startswith("suberror "):
         name = text.split()[1]
         return "suberror", name, f"suberror {name}"
+    if text.startswith("trait "):
+        name = text.split()[1]
+        return "trait", name, f"trait {name}"
     if text.startswith("let "):
         match = re.match(r"let (\w+)\s*:\s*(.+)", text)
         if match:
             return "let", match.group(1), f"let {match.group(1)} : {match.group(2).strip()}"
     if text.startswith("impl "):
-        match = re.match(r"impl (.+?)(?: with |$)", text)
+        match = re.match(r"impl(?:\[[^\]]+\])?\s+(.+?)(?: with |$)", text)
         if match:
             trait_for = match.group(1).strip().replace("@json.", "")
             return "impl", "impl:" + trait_for, "impl " + trait_for
-    if text.startswith("fn "):
-        name, params, ret = parse_fn(text[len("fn "):])
+    fn_match = re.match(r"fn(?:\[[^\]]+\])?\s+(.+)", text)
+    if fn_match:
+        name, params, ret = parse_fn(fn_match.group(1))
         sig = f"fn {name}({params})"
         if ret:
             sig += f" -> {ret}"
         return "fn", name, sig
     return None, None, None
 
-
-# --------------------------------------------------------------------------
-# sources: docs, constructor docs, signatures
-# --------------------------------------------------------------------------
 
 def parse_sources(paths: list[Path]):
     docs: dict[str, list[str]] = {}
@@ -184,11 +198,11 @@ def parse_sources(paths: list[Path]):
                 pending.append(text)
                 i += 1
                 continue
-            if not stripped:
+            if not stripped or stripped.startswith("#"):
                 i += 1
                 continue
 
-            if stripped.startswith("pub ") or stripped.startswith("pub(all) ") or stripped.startswith("struct "):
+            if stripped.startswith(("pub ", "pub(all) ", "pub(open) ", "struct ")):
                 decl, consumed = collect_decl(lines, i)
                 kind, key, sig = classify(decl)
                 if key:
@@ -197,7 +211,7 @@ def parse_sources(paths: list[Path]):
                     if sig:
                         sigs[key] = sig
 
-                if kind in ("struct", "enum", "suberror"):
+                if kind in ("struct", "enum", "suberror", "trait"):
                     body_start = i + consumed
                     end = body_start
                     while end < len(lines) and not lines[end].strip().startswith("}"):
@@ -238,25 +252,42 @@ def parse_ctor_docs(lines: list[str], start: int, end: int, typename: str, out: 
         i += 1
 
 
-# --------------------------------------------------------------------------
-# interface
-# --------------------------------------------------------------------------
-
 def parse_mbti(text: str):
     values = []
     functions = []
     types = []
+    traits = []
     by_name = {}
 
     lines = text.splitlines()
     i = 0
     while i < len(lines):
         stripped = lines[i].strip()
-        if not stripped or stripped.startswith("//") or stripped.startswith("}") or stripped.startswith("package") or stripped.startswith("import"):
+        if (
+            not stripped
+            or stripped.startswith(("//", "}", "package", "import", "#"))
+        ):
             i += 1
             continue
 
-        match = re.match(r"^(?:pub(?:\(all\))? )?(struct|enum|suberror|type) (\w+)", stripped)
+        tmatch = re.match(r"^pub(?:\(open\))? trait (\w+)", stripped)
+        if tmatch:
+            name = tmatch.group(1)
+            item = {"kind": "trait", "name": name, "ctors": [], "methods": [], "impls": []}
+            traits.append(item)
+            i += 1
+            if "{" in stripped:
+                while i < len(lines) and not lines[i].strip().startswith("}"):
+                    body = lines[i].strip()
+                    if body.startswith("fn "):
+                        mname, mparams, mret = parse_fn(body[3:])
+                        msig = f"fn {mname}({mparams})" + (f" -> {mret}" if mret else "")
+                        item["methods"].append({"name": mname, "key": f"{name}::{mname}", "sig": msig})
+                    i += 1
+                i += 1
+            continue
+
+        match = re.match(r"^(?:pub(?:\(all\))? )?(struct|enum|suberror|type) (\w+)(?:\[[^\]]+\])?", stripped)
         if match:
             kind, name = match.group(1), match.group(2)
             if kind == "type":
@@ -282,8 +313,9 @@ def parse_mbti(text: str):
             i += 1
             continue
 
-        if stripped.startswith("pub fn "):
-            name, params, ret = parse_fn(stripped[len("pub fn "):])
+        fn_match = re.match(r"^pub fn(?:\[[^\]]+\])?\s+(.+)", stripped)
+        if fn_match:
+            name, params, ret = parse_fn(fn_match.group(1))
             sig = f"fn {name}({params})"
             if ret:
                 sig += f" -> {ret}"
@@ -299,7 +331,7 @@ def parse_mbti(text: str):
             i += 1
             continue
 
-        match = re.match(r"pub impl (.+) for (\w+)", stripped)
+        match = re.match(r"^pub impl(?:\[[^\]]+\])?\s+(.+) for (\w+)(?:\[[^\]]+\])?", stripped)
         if match:
             trait = match.group(1).strip().replace("@json.", "")
             owner = by_name.get(match.group(2))
@@ -310,12 +342,8 @@ def parse_mbti(text: str):
 
         i += 1
 
-    return values, functions, types
+    return values, functions, types, traits
 
-
-# --------------------------------------------------------------------------
-# rendering
-# --------------------------------------------------------------------------
 
 def method_doc(owner, method, docs, impl_docs) -> str:
     doc = render_doc(docs.get(method["key"], []))
@@ -339,17 +367,16 @@ def ctors_html(owner, ctor_docs) -> str:
         doc_lines = ctor_docs.get(f"{owner['name']}::{ctor['name']}", [])
         doc = inline(plain_doc(doc_lines))
         tail = f"<span>{doc}</span>" if doc else ""
-        items.append(
-            f'<li><b>{esc(ctor["name"])}</b>{esc(args)} {tail}</li>'
-        )
+        items.append(f'<li><b>{esc(ctor["name"])}</b>{esc(args)} {tail}</li>')
     return '<ul class="constructors">' + "".join(items) + "</ul>"
 
 
-def entry(kind_label: str, name: str, sig: str, doc_lines: list[str], extra: str = "") -> str:
+def entry(kind_label: str, name: str, sig: str, doc_lines: list[str], extra: str = "", anchor_prefix: str = "") -> str:
     doc = render_doc(doc_lines)
     text = attr(f"{name} {sig} {plain_doc(doc_lines)}")
+    anchor = f"{anchor_prefix}{name}"
     return (
-        f'<article class="api-entry" id="{esc(name)}" data-name="{esc(name)}" data-text="{text}">'
+        f'<article class="api-entry" id="{esc(anchor)}" data-name="{esc(name)}" data-text="{text}">'
         f'<div class="api-entry__head">'
         f'<span class="api-entry__name">{esc(name)}</span>'
         f'<span class="api-entry__kind">{esc(kind_label)}</span>'
@@ -361,13 +388,13 @@ def entry(kind_label: str, name: str, sig: str, doc_lines: list[str], extra: str
     )
 
 
-def type_entry(owner, docs, ctor_docs, sigs, impl_docs) -> str:
+def type_entry(owner, docs, ctor_docs, sigs, impl_docs, anchor_prefix: str = "") -> str:
     methods = sorted(owner["methods"], key=lambda m: m["name"].lower())
     members = []
     for method in methods:
         sig = sigs.get(method["key"], method["sig"])
         doc = method_doc(owner, method, docs, impl_docs)
-        anchor = f"{owner['name']}.{method['name']}"
+        anchor = f"{anchor_prefix}{owner['name']}.{method['name']}"
         text = attr(f"{method['name']} {sig} {plain_doc(docs.get(method['key'], []))}")
         members.append(
             f'<div class="member" id="{esc(anchor)}" data-text="{text}">'
@@ -384,7 +411,7 @@ def type_entry(owner, docs, ctor_docs, sigs, impl_docs) -> str:
         extra += f'<p class="impl-line"><span class="api-entry__kind">implements</span>{badges}</p>'
 
     sig = sigs.get(owner["name"], f"{owner['kind']} {owner['name']}")
-    return entry(owner["kind"], owner["name"], sig, docs.get(owner["name"], []), extra)
+    return entry(owner["kind"], owner["name"], sig, docs.get(owner["name"], []), extra, anchor_prefix=anchor_prefix)
 
 
 def group_html(anchor: str, title: str, lead: str, body: str) -> str:
@@ -394,10 +421,6 @@ def group_html(anchor: str, title: str, lead: str, body: str) -> str:
         f"{body}</section>"
     )
 
-
-# --------------------------------------------------------------------------
-# shell (mirrors the pug partials)
-# --------------------------------------------------------------------------
 
 FILTER = """(function () {
   var input = document.getElementById("api-filter");
@@ -433,7 +456,7 @@ FILTER = """(function () {
 })();"""
 
 
-def sidebar(values, functions, types, errors) -> str:
+def sidebar(values, functions, types, traits, errors, subpkgs) -> str:
     parts = ['<nav class="api-nav">']
 
     def simple(title, items):
@@ -453,50 +476,87 @@ def sidebar(values, functions, types, errors) -> str:
     parts.append(simple("Values", [v["name"] for v in values]))
     parts.append(simple("Functions", [f["name"] for f in functions]))
     parts.append(with_methods("Types", types))
+    if traits:
+        parts.append(with_methods("Traits", traits))
     parts.append(with_methods("Errors", errors))
+    if subpkgs:
+        links = "".join(f'<a href="#group-{esc(slug)}">{esc(slug)}</a>' for slug, _, _ in subpkgs)
+        parts.append(f'<div class="api-nav__group"><div class="api-nav__title">Subpackages</div>{links}</div>')
     parts.append("</nav>")
     return "".join(parts)
 
 
+def render_subpkg(slug: str, title: str, lead: str, paths: list[Path]) -> tuple[str, int]:
+    mbti_path = SRC / slug / "pkg.generated.mbti"
+    if not mbti_path.exists():
+        return "", 0
+    docs, ctor_docs, sigs = parse_sources(paths)
+    vals, fns, types_all, traits = parse_mbti(mbti_path.read_text(encoding="utf-8"))
+    impl_docs = {k: v for k, v in docs.items() if k.startswith("impl:")}
+    prefix = f"{slug}-"
+    chunks = []
+    for v in sorted(vals, key=lambda x: x["name"].lower()):
+        chunks.append(entry("value", v["name"], v["sig"], docs.get(v["name"], []), anchor_prefix=prefix))
+    for f in sorted(fns, key=lambda x: x["name"].lower()):
+        chunks.append(entry("function", f["name"], sigs.get(f["name"], f["sig"]), docs.get(f["name"], []), anchor_prefix=prefix))
+    for t in sorted(traits, key=lambda x: x["name"].lower()):
+        chunks.append(type_entry(t, docs, ctor_docs, sigs, impl_docs, anchor_prefix=prefix))
+    for o in sorted(types_all, key=lambda x: x["name"].lower()):
+        chunks.append(type_entry(o, docs, ctor_docs, sigs, impl_docs, anchor_prefix=prefix))
+    count = len(vals) + len(fns) + len(traits) + len(types_all)
+    return group_html(f"group-{slug}", title, lead, "".join(chunks)), count
+
+
 def main() -> None:
     docs, ctor_docs, sigs = parse_sources(SOURCES)
-    values, functions, types_all = parse_mbti(MBTI.read_text(encoding="utf-8"))
+    values, functions, types_all, traits = parse_mbti(MBTI.read_text(encoding="utf-8"))
 
     for item in values:
         item["doc"] = docs.get(item["name"], [])
     for item in functions:
         item["doc"] = docs.get(item["name"], [])
         item["sig"] = sigs.get(item["name"], item["sig"])
-    for owner in types_all:
+    for owner in types_all + traits:
         for method in owner["methods"]:
             method["doc"] = docs.get(method["key"], [])
 
     values.sort(key=lambda v: v["name"].lower())
     functions.sort(key=lambda f: f["name"].lower())
+    traits.sort(key=lambda t: t["name"].lower())
     types = sorted([t for t in types_all if t["kind"] != "suberror"], key=lambda t: t["name"].lower())
     errors = sorted([t for t in types_all if t["kind"] == "suberror"], key=lambda t: t["name"].lower())
     impl_docs = {key: value for key, value in docs.items() if key.startswith("impl:")}
 
     value_entries = "".join(entry("value", v["name"], v["sig"], v["doc"]) for v in values)
-    function_entries = "".join(
-        entry("function", f["name"], f["sig"], f["doc"]) for f in functions
-    )
+    function_entries = "".join(entry("function", f["name"], f["sig"], f["doc"]) for f in functions)
     type_entries = "".join(type_entry(t, docs, ctor_docs, sigs, impl_docs) for t in types)
+    trait_entries = "".join(type_entry(t, docs, ctor_docs, sigs, impl_docs) for t in traits)
     error_entries = "".join(type_entry(t, docs, ctor_docs, sigs, impl_docs) for t in errors)
+
+    sub_sections = []
+    sub_count = 0
+    for slug, title, lead, paths in SUBPACKAGES:
+        section_html, n = render_subpkg(slug, title, lead, paths)
+        if section_html:
+            sub_sections.append((slug, title, section_html))
+            sub_count += n
 
     content = (
         '<div class="shell">'
         '<header class="page-head">'
-        '<p class="kicker">reference · one package</p>'
+        '<p class="kicker">reference · seven packages</p>'
         "<h1>API reference</h1>"
         '<p class="lead">Every public value, function, type and method in '
         "<code>moonbitstack/moonuuid</code>. Signatures are the package interface; "
         "the notes are the doc comments.</p>"
+        '<p class="lead">Also covers the six companion subpackages: '
+        "<code>ulid</code>, <code>typeid</code>, <code>ksuid</code>, <code>flake</code>, "
+        "<code>nanoid</code>, and <code>laws</code>.</p>"
         "</header>"
         '<div class="api-layout">'
         '<aside class="api-side">'
         '<input id="api-filter" class="api-filter" type="search" placeholder="Filter the API…" aria-label="Filter the API">'
-        + sidebar(values, functions, types, errors)
+        + sidebar(values, functions, types, traits, errors, sub_sections)
         + "</aside>"
         '<div class="api-body">'
         '<div id="api-empty" class="api-empty">Nothing matches that filter.</div>'
@@ -518,12 +578,23 @@ def main() -> None:
             "The identifier and the generator, with the methods that read or write them.",
             type_entries,
         )
+        + (
+            group_html(
+                "group-traits",
+                "Traits",
+                "Open cross-family identifier contracts implemented across UUID, ULID, TypeID, KSUID, Xid, and Flake.",
+                trait_entries,
+            )
+            if trait_entries
+            else ""
+        )
         + group_html(
             "group-errors",
             "Errors",
             "The refusal that a parse or a byte-count check raises.",
             error_entries,
         )
+        + "".join(sec for _, _, sec in sub_sections)
         + "</div></div></div>"
     )
 
@@ -536,13 +607,11 @@ def main() -> None:
         + ";\n"
     )
 
-    # Every item the package interface prints has to be on the page: a reader
-    # looks for what `moon info` showed them.
     missing = []
     for item in values + functions:
         if f'data-name="{item["name"]}"' not in content:
             missing.append(item["name"])
-    for owner in types + errors:
+    for owner in types + traits + errors:
         if f'data-name="{owner["name"]}"' not in content:
             missing.append(owner["name"])
         for method in owner["methods"]:
@@ -555,7 +624,8 @@ def main() -> None:
     with open(OUT, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(module)
 
-    print(f"api   <- {OUT.relative_to(REPO)} ({len(values) + len(functions) + len(types) + len(errors)} entries)")
+    total = len(values) + len(functions) + len(types) + len(traits) + len(errors) + sub_count
+    print(f"api   <- {OUT.relative_to(REPO)} ({total} entries across 7 packages)")
 
 
 if __name__ == "__main__":

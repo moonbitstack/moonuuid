@@ -1,6 +1,6 @@
 name = "moonbitstack/moonuuid"
 
-version = "0.3.2"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -32,9 +32,17 @@ keywords = [
   "little-endian",
   "uuid-rs",
   "ulid",
+  "typeid",
+  "ksuid",
+  "xid",
+  "snowflake",
+  "sonyflake",
+  "tsid",
+  "nanoid",
+  "cuid2",
 ]
 
-description = "UUIDs for MoonBit: parsing and versions 1 to 8."
+description = "Distributed unique and time-sortable identifiers: RFC 9562 UUID v1-v8, ULID, TypeID, KSUID, Xid, Snowflake/Sonyflake/TSID, NanoID, and Cuid2."
 
 source = "src"
 
@@ -42,6 +50,9 @@ import {
   "moonbitstack/mooncrypt@0.8.0",
   "moonbitstack/moonseed@0.3.0",
   "moonbitstack/moonbase@0.8.0",
+  "moonbitstack/moonvar@0.5.0",
+  "moonbitstack/moonknob@0.5.0",
+  "moonbitstack/moonrand@0.4.0",
 }
 
 preferred_target = "wasm-gc"

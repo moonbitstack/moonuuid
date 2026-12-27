@@ -2,6 +2,16 @@
 package "moonbitstack/moonuuid/laws"
 
 // Values
+pub fn law_base32_lex_order_isomorphic(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn law_flake_layout_non_negative_disjoint(Int32, Int32, Int32) -> Bool
+
+pub fn law_nanoid_mask_unbiased_bound(Int32, Int32, Int32) -> Bool
+
+pub fn law_ulid_first_char_no_overflow(Int32, Int32) -> Bool
+
+pub fn law_v7_generator_monotonic(Int32, Int32, Int32, Int32, Int32) -> Bool
+
 pub fn law_variant_rfc_bits(Int32) -> Bool
 
 pub fn law_version_stamp_roundtrip(Int32, Int32) -> Bool

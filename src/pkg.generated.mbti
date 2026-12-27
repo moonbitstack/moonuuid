@@ -4,10 +4,15 @@ package "moonbitstack/moonuuid"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonrand/contract",
   "moonbitstack/moonseed",
+  "moonbitstack/moonvar/slice",
 }
 
 // Values
+pub let gen_config : GenConfig
+
 pub let gregorian_offset : Int64
 
 pub let max : Uuid
@@ -23,6 +28,10 @@ pub let namespace_x500 : Uuid
 pub let nil : Uuid
 
 pub fn parse(StringView) -> Uuid raise Refused
+
+pub fn parse_utf8(BytesView) -> Uuid raise Refused
+
+pub fn[R] source_of(R) -> RandSource[R]
 
 pub fn ticks_of(Int64) -> Int64
 
@@ -40,14 +49,20 @@ pub fn v7(millis~ : Int64, BytesView) -> Uuid raise Refused
 
 pub fn v8(BytesView) -> Uuid raise Refused
 
+pub fn v8_sha256(Uuid, BytesView) -> Uuid
+
+pub fn v8_sharded(millis~ : Int64, shard~ : UInt64, shard_bits~ : Int32, rand~ : BytesView) -> Uuid raise Refused
+
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror Refused {
   Malformed(at~ : Int32, reason~ : String)
   Size(want~ : Int32, got~ : Int32)
   Random(@moonseed.Unavailable)
+  Exceeded(reason~ : String)
 }
 pub fn Refused::equal(Self, Self) -> Bool
+pub fn Refused::error_class(Self) -> ErrorClass
 pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::output(Self, &Logger) -> Unit
 pub fn Refused::to_repr(Self) -> @debug.Repr
@@ -55,12 +70,127 @@ pub fn Refused::to_string(Self) -> String
 pub impl Show for Refused
 
 // Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum DriftPolicy {
+  StepForward
+  BorrowCounter
+  Refuse(Int64)
+}
+pub fn DriftPolicy::compare(Self, Self) -> Int32
+pub fn DriftPolicy::equal(Self, Self) -> Bool
+pub fn DriftPolicy::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn DriftPolicy::ge(Self, Self) -> Bool
+pub fn DriftPolicy::gt(Self, Self) -> Bool
+pub fn DriftPolicy::hash(Self) -> Int32
+pub fn DriftPolicy::hash_combine(Self, Hasher) -> Unit
+pub fn DriftPolicy::le(Self, Self) -> Bool
+pub fn DriftPolicy::lt(Self, Self) -> Bool
+pub fn DriftPolicy::not_equal(Self, Self) -> Bool
+pub fn DriftPolicy::output(Self, &Logger) -> Unit
+pub fn DriftPolicy::to_json(Self) -> @json.Json
+pub fn DriftPolicy::to_repr(Self) -> @debug.Repr
+pub fn DriftPolicy::to_string(Self) -> String
+pub impl Show for DriftPolicy
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum ErrorClass {
+  InvalidInput
+  Unavailable
+  Exceeded
+}
+pub fn ErrorClass::compare(Self, Self) -> Int32
+pub fn ErrorClass::equal(Self, Self) -> Bool
+pub fn ErrorClass::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn ErrorClass::ge(Self, Self) -> Bool
+pub fn ErrorClass::gt(Self, Self) -> Bool
+pub fn ErrorClass::hash(Self) -> Int32
+pub fn ErrorClass::hash_combine(Self, Hasher) -> Unit
+pub fn ErrorClass::le(Self, Self) -> Bool
+pub fn ErrorClass::lt(Self, Self) -> Bool
+pub fn ErrorClass::not_equal(Self, Self) -> Bool
+pub fn ErrorClass::output(Self, &Logger) -> Unit
+pub fn ErrorClass::to_json(Self) -> @json.Json
+pub fn ErrorClass::to_repr(Self) -> @debug.Repr
+pub fn ErrorClass::to_string(Self) -> String
+pub impl Show for ErrorClass
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Format {
+  Hyphenated
+  Simple
+  Urn
+  Braced
+  Base64Url
+  Base58
+}
+pub fn Format::compare(Self, Self) -> Int32
+pub fn Format::equal(Self, Self) -> Bool
+pub fn Format::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Format::ge(Self, Self) -> Bool
+pub fn Format::gt(Self, Self) -> Bool
+pub fn Format::hash(Self) -> Int32
+pub fn Format::hash_combine(Self, Hasher) -> Unit
+pub fn Format::le(Self, Self) -> Bool
+pub fn Format::lt(Self, Self) -> Bool
+pub fn Format::not_equal(Self, Self) -> Bool
+pub fn Format::output(Self, &Logger) -> Unit
+pub fn Format::to_json(Self) -> @json.Json
+pub fn Format::to_repr(Self) -> @debug.Repr
+pub fn Format::to_string(Self) -> String
+pub impl Show for Format
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct GenConfig {
+  drift : DriftPolicy
+  subsec : SubsecMode
+  strict_overflow : Bool
+}
+pub fn GenConfig::equal(Self, Self) -> Bool
+pub fn GenConfig::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn GenConfig::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn GenConfig::resolve(config? : Self, drift? : DriftPolicy, subsec? : SubsecMode, strict_overflow? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub fn GenConfig::to_json(Self) -> @json.Json
+pub fn GenConfig::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for GenConfig
+
 type Generator
-pub fn Generator::new(clock~ : () -> Int64, random~ : &@moonseed.Source) -> Self
+pub fn Generator::config(Self) -> GenConfig
+#callsite(autofill(loc))
+pub fn Generator::new(clock~ : () -> Int64, random~ : &@moonseed.Source, config? : GenConfig, drift? : DriftPolicy, subsec? : SubsecMode, strict_overflow? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[GenConfig], loc~ : SourceLoc) -> Self
 pub fn Generator::v1(Self, node~ : Int64, clock_seq? : Int32) -> Uuid raise Refused
 pub fn Generator::v4(Self) -> Uuid raise Refused
 pub fn Generator::v6(Self, node~ : Int64, clock_seq? : Int32) -> Uuid raise Refused
 pub fn Generator::v7(Self) -> Uuid raise Refused
+pub fn Generator::v7_batch(Self, Int32) -> Array[Uuid] raise Refused
+
+pub struct RandSource[R] {
+  rng : R
+}
+pub fn[R] RandSource::inner(Self[R]) -> R
+pub fn[R] RandSource::new(R) -> Self[R]
+pub impl[R : @contract.Rng] @moonseed.Source for RandSource[R]
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum SubsecMode {
+  Counter42
+  Frac12
+}
+pub fn SubsecMode::compare(Self, Self) -> Int32
+pub fn SubsecMode::equal(Self, Self) -> Bool
+pub fn SubsecMode::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn SubsecMode::ge(Self, Self) -> Bool
+pub fn SubsecMode::gt(Self, Self) -> Bool
+pub fn SubsecMode::hash(Self) -> Int32
+pub fn SubsecMode::hash_combine(Self, Hasher) -> Unit
+pub fn SubsecMode::le(Self, Self) -> Bool
+pub fn SubsecMode::lt(Self, Self) -> Bool
+pub fn SubsecMode::not_equal(Self, Self) -> Bool
+pub fn SubsecMode::output(Self, &Logger) -> Unit
+pub fn SubsecMode::to_json(Self) -> @json.Json
+pub fn SubsecMode::to_repr(Self) -> @debug.Repr
+pub fn SubsecMode::to_string(Self) -> String
+pub impl Show for SubsecMode
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 type Uuid
@@ -68,6 +198,7 @@ pub fn Uuid::bytes(Self) -> Bytes
 pub fn Uuid::bytes_le(Self) -> Bytes
 pub fn Uuid::clock_seq(Self) -> Int32
 pub fn Uuid::compare(Self, Self) -> Int32
+pub fn Uuid::encode_into(Self, @slice.MutByteSlice, format? : Format) -> Int32 raise Refused
 pub fn Uuid::equal(Self, Self) -> Bool
 pub fn Uuid::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Uuid::ge(Self, Self) -> Bool
@@ -81,21 +212,28 @@ pub fn Uuid::le(Self, Self) -> Bool
 pub fn Uuid::lt(Self, Self) -> Bool
 pub fn Uuid::node(Self) -> Int64
 pub fn Uuid::not_equal(Self, Self) -> Bool
+pub fn Uuid::of_base58(StringView) -> Self raise Refused
+pub fn Uuid::of_base64url(StringView) -> Self raise Refused
 pub fn Uuid::of_bytes(BytesView) -> Self raise Refused
 pub fn Uuid::of_bytes_le(BytesView) -> Self raise Refused
 pub fn Uuid::of_parts(UInt64, UInt64) -> Self
 pub fn Uuid::output(Self, &Logger) -> Unit
 pub fn Uuid::parts(Self) -> (UInt64, UInt64)
 pub fn Uuid::time(Self) -> Int64
+pub fn Uuid::to_base58(Self) -> String
+pub fn Uuid::to_base64url(Self) -> String
 pub fn Uuid::to_json(Self) -> @json.Json
 pub fn Uuid::to_repr(Self) -> @debug.Repr
 pub fn Uuid::to_string(Self) -> String
 pub fn Uuid::urn(Self) -> String
+pub fn Uuid::v8_millis(Self) -> Int64
+pub fn Uuid::v8_shard(Self, shard_bits~ : Int32) -> UInt64 raise Refused
 pub fn Uuid::variant(Self) -> Variant
 pub fn Uuid::version(Self) -> Int32?
 pub impl Show for Uuid
 pub impl @json.FromJson for Uuid
 pub impl @json.ToJson for Uuid
+pub impl SortableId for Uuid
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Variant {
@@ -114,3 +252,9 @@ pub impl Show for Variant
 // Type aliases
 
 // Traits
+pub(open) trait SortableId {
+  fn as_bytes(Self) -> Bytes
+  fn timestamp_ms(Self) -> Int64?
+  fn encode_text(Self) -> String
+  fn encode_into(Self, @slice.MutByteSlice) -> Int32 raise Refused
+}

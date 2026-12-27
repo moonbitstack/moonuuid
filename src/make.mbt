@@ -119,3 +119,88 @@ pub fn v8(custom : BytesView) -> Uuid raise Refused {
   let (hi, lo) = id.parts()
   stamp(hi, lo, 8)
 }
+
+///|
+/// Name-based UUIDv8 with SHA-256 (RFC 9562 Appendix B.2): hashes the 16-byte
+/// namespace followed by `name`, keeping the first 128 bits with version 8 and
+/// RFC 9562 variant bits stamped.
+pub fn v8_sha256(space : Uuid, name : BytesView) -> Uuid {
+  let h = @sha2.Hasher::new(kind=Sha256)
+  h.write(space.bytes())
+  h.write(name)
+  of_digest(h.finish(), 8)
+}
+
+///|
+/// Time-ordered sharded UUIDv8: places 48-bit Unix milliseconds in the top
+/// bits, `shard` in the leading `shard_bits` (`1..=62`) of the 74-bit payload
+/// across `custom_b` and `custom_c`, and fills the remaining `74 - shard_bits`
+/// low bits from `rand`.
+pub fn v8_sharded(
+  millis~ : Int64,
+  shard~ : UInt64,
+  shard_bits~ : Int32,
+  rand~ : BytesView,
+) -> Uuid raise Refused {
+  if millis < 0L || millis > 0xFFFFFFFFFFFFL {
+    raise Exceeded(reason="v8_sharded millis out of 48-bit range")
+  }
+  if shard_bits < 1 || shard_bits > 62 {
+    raise Malformed(at=0, reason="shard_bits must be between 1 and 62")
+  }
+  if shard >> shard_bits != 0UL {
+    raise Exceeded(reason="shard exceeds \{shard_bits}-bit range")
+  }
+  let rem_bits = 74 - shard_bits
+  let need = (rem_bits + 7) / 8
+  if rand.length() < need {
+    raise Size(want=need, got=rand.length())
+  }
+  let mut r_hi = 0UL
+  let mut r_lo = 0UL
+  for i in 0..<need {
+    let b = rand[i].to_uint64()
+    r_hi = ((r_hi << 8) | (r_lo >> 54)) & 0xFFFUL
+    r_lo = ((r_lo << 8) | b) & 0x3FFFFFFFFFFFFFFFUL
+  }
+  let (custom_b, custom_c) = if shard_bits <= 12 {
+    let shift = 12 - shard_bits
+    let b_mask = (1UL << shift) - 1UL
+    ((shard << shift) | (r_hi & b_mask), r_lo)
+  } else {
+    let low_bits = shard_bits - 12
+    let c_rand_bits = 62 - low_bits
+    let low_mask = (1UL << low_bits) - 1UL
+    let c_rand_mask = (1UL << c_rand_bits) - 1UL
+    (
+      shard >> low_bits,
+      ((shard & low_mask) << c_rand_bits) | (r_lo & c_rand_mask),
+    )
+  }
+  let hi = ((millis.reinterpret_as_uint64() & 0xFFFFFFFFFFFFUL) << 16) |
+    (custom_b & 0xFFFUL)
+  let lo = custom_c & 0x3FFFFFFFFFFFFFFFUL
+  stamp(hi, lo, 8)
+}
+
+///|
+/// Extract the 48-bit Unix millisecond timestamp from a `v8_sharded` UUID.
+pub fn Uuid::v8_millis(self : Uuid) -> Int64 {
+  (self.hi >> 16).reinterpret_as_int64()
+}
+
+///|
+/// Extract the `shard_bits`-wide (`1..=62`) shard key from a `v8_sharded` UUID.
+pub fn Uuid::v8_shard(self : Uuid, shard_bits~ : Int32) -> UInt64 raise Refused {
+  if shard_bits < 1 || shard_bits > 62 {
+    raise Malformed(at=0, reason="shard_bits must be between 1 and 62")
+  }
+  let custom_b = self.hi & 0xFFFUL
+  let custom_c = self.lo & 0x3FFFFFFFFFFFFFFFUL
+  if shard_bits <= 12 {
+    custom_b >> (12 - shard_bits)
+  } else {
+    let low_bits = shard_bits - 12
+    (custom_b << low_bits) | (custom_c >> (62 - low_bits))
+  }
+}

@@ -1,0 +1,49 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonuuid/ulid"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitstack/moonseed",
+  "moonbitstack/moonuuid",
+  "moonbitstack/moonvar/slice",
+}
+
+// Values
+pub let max : Ulid
+
+pub let nil : Ulid
+
+pub fn parse(StringView) -> Ulid raise @moonuuid.Refused
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+type Ulid
+pub fn Ulid::bytes(Self) -> Bytes
+pub fn Ulid::encode_into(Self, @slice.MutByteSlice) -> Int32 raise @moonuuid.Refused
+pub fn Ulid::is_max(Self) -> Bool
+pub fn Ulid::is_nil(Self) -> Bool
+pub fn Ulid::make(millis~ : Int64, BytesView) -> Self raise @moonuuid.Refused
+pub fn Ulid::of_bytes(BytesView) -> Self raise @moonuuid.Refused
+pub fn Ulid::of_parts(UInt64, UInt64) -> Self
+pub fn Ulid::of_uuid(@moonuuid.Uuid) -> Self
+pub fn Ulid::output(Self, &Logger) -> Unit
+pub fn Ulid::parse(StringView) -> Self raise @moonuuid.Refused
+pub fn Ulid::parts(Self) -> (UInt64, UInt64)
+pub fn Ulid::timestamp_ms(Self) -> Int64
+pub fn Ulid::to_string(Self) -> String
+pub fn Ulid::to_uuid(Self) -> @moonuuid.Uuid
+pub impl Show for Ulid
+pub impl @json.FromJson for Ulid
+pub impl @json.ToJson for Ulid
+pub impl @moonuuid.SortableId for Ulid
+
+type UlidGenerator
+pub fn UlidGenerator::new(clock~ : () -> Int64, random~ : &@moonseed.Source, config? : @moonuuid.GenConfig) -> Self
+pub fn UlidGenerator::next(Self) -> Ulid raise @moonuuid.Refused
+
+// Type aliases
+
+// Traits

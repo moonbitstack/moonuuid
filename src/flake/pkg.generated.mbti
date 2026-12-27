@@ -1,0 +1,99 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonuuid/flake"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitstack/moonuuid",
+  "moonbitstack/moonvar/slice",
+}
+
+// Values
+pub let snowflake : FlakeLayout
+
+pub let sonyflake : FlakeLayout
+
+pub let tsid : FlakeLayout
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum FieldOrder {
+  TimeNodeSeq
+  TimeSeqNode
+}
+pub fn FieldOrder::compare(Self, Self) -> Int32
+pub fn FieldOrder::equal(Self, Self) -> Bool
+pub fn FieldOrder::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn FieldOrder::ge(Self, Self) -> Bool
+pub fn FieldOrder::gt(Self, Self) -> Bool
+pub fn FieldOrder::hash(Self) -> Int32
+pub fn FieldOrder::hash_combine(Self, Hasher) -> Unit
+pub fn FieldOrder::le(Self, Self) -> Bool
+pub fn FieldOrder::lt(Self, Self) -> Bool
+pub fn FieldOrder::not_equal(Self, Self) -> Bool
+pub fn FieldOrder::output(Self, &Logger) -> Unit
+pub fn FieldOrder::to_json(Self) -> @json.Json
+pub fn FieldOrder::to_repr(Self) -> @debug.Repr
+pub fn FieldOrder::to_string(Self) -> String
+pub impl Show for FieldOrder
+
+#derive(@debug.Debug)
+type Flake
+pub fn Flake::bytes(Self) -> Bytes
+pub fn Flake::encode_into(Self, @slice.MutByteSlice) -> Int32 raise @moonuuid.Refused
+pub fn Flake::layout(Self) -> FlakeLayout
+pub fn Flake::node(Self) -> Int64
+pub fn Flake::of_base62(StringView, layout? : FlakeLayout) -> Self raise @moonuuid.Refused
+pub fn Flake::of_bytes(BytesView, layout? : FlakeLayout) -> Self raise @moonuuid.Refused
+pub fn Flake::of_int64(Int64, layout? : FlakeLayout) -> Self raise @moonuuid.Refused
+pub fn Flake::of_parts(ticks~ : Int64, node~ : Int64, seq~ : Int64, layout? : FlakeLayout) -> Self raise @moonuuid.Refused
+pub fn Flake::of_tsid_string(StringView, layout? : FlakeLayout) -> Self raise @moonuuid.Refused
+pub fn Flake::output(Self, &Logger) -> Unit
+pub fn Flake::sequence(Self) -> Int64
+pub fn Flake::timestamp_ms(Self) -> Int64
+pub fn Flake::to_base62(Self) -> String
+pub fn Flake::to_int64(Self) -> Int64
+pub fn Flake::to_string(Self) -> String
+pub fn Flake::to_tsid_string(Self) -> String
+pub impl Compare for Flake
+pub impl Eq for Flake
+pub impl Hash for Flake
+pub impl Show for Flake
+pub impl @json.FromJson for Flake
+pub impl @json.ToJson for Flake
+pub impl @moonuuid.SortableId for Flake
+
+type FlakeGenerator
+pub fn FlakeGenerator::new(clock~ : () -> Int64, node~ : Int64, layout? : FlakeLayout, config? : @moonuuid.GenConfig) -> Self raise @moonuuid.Refused
+pub fn FlakeGenerator::next(Self) -> Flake raise @moonuuid.Refused
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+type FlakeLayout
+pub fn FlakeLayout::compare(Self, Self) -> Int32
+pub fn FlakeLayout::custom(epoch_ms~ : Int64, unit_ms? : Int64, time_bits~ : Int32, node_bits~ : Int32, seq_bits~ : Int32, order? : FieldOrder) -> Self raise @moonuuid.Refused
+pub fn FlakeLayout::epoch_ms(Self) -> Int64
+pub fn FlakeLayout::equal(Self, Self) -> Bool
+pub fn FlakeLayout::ge(Self, Self) -> Bool
+pub fn FlakeLayout::gt(Self, Self) -> Bool
+pub fn FlakeLayout::hash(Self) -> Int32
+pub fn FlakeLayout::hash_combine(Self, Hasher) -> Unit
+pub fn FlakeLayout::le(Self, Self) -> Bool
+pub fn FlakeLayout::lt(Self, Self) -> Bool
+pub fn FlakeLayout::max_node(Self) -> Int64
+pub fn FlakeLayout::max_seq(Self) -> Int64
+pub fn FlakeLayout::max_time(Self) -> Int64
+pub fn FlakeLayout::node_bits(Self) -> Int32
+pub fn FlakeLayout::not_equal(Self, Self) -> Bool
+pub fn FlakeLayout::order(Self) -> FieldOrder
+pub fn FlakeLayout::pack(Self, ticks~ : Int64, node~ : Int64, seq~ : Int64) -> Int64 raise @moonuuid.Refused
+pub fn FlakeLayout::seq_bits(Self) -> Int32
+pub fn FlakeLayout::time_bits(Self) -> Int32
+pub fn FlakeLayout::to_repr(Self) -> @debug.Repr
+pub fn FlakeLayout::unit_ms(Self) -> Int64
+pub fn FlakeLayout::unpack(Self, Int64) -> (Int64, Int64, Int64)
+
+// Type aliases
+
+// Traits

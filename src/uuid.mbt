@@ -31,6 +31,9 @@ pub(all) suberror Refused {
   Size(want~ : Int32, got~ : Int32)
   /// The generator's random source could not give what an identifier needs.
   Random(@moonseed.Unavailable)
+  /// A monotonic counter overflowed within one tick or clock drift exceeded the
+  /// configured limit.
+  Exceeded(reason~ : String)
 }
 
 ///|
@@ -46,6 +49,7 @@ pub impl Show for Refused with fn output(self, logger) {
       Malformed(at~, reason~) => "\{reason} at \{at}"
       Size(want~, got~) => "\{want} bytes wanted, \{got} given"
       Random(why) => "no randomness: \{why}"
+      Exceeded(reason~) => "exceeded: \{reason}"
     },
   )
 }
