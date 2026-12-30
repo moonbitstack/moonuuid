@@ -1,6 +1,6 @@
 name = "moonbitstack/moonuuid"
 
-version = "0.4.0"
+version = "0.4.1"
 
 readme = "README.md"
 
@@ -47,12 +47,12 @@ description = "Distributed unique and time-sortable identifiers: RFC 9562 UUID v
 source = "src"
 
 import {
-  "moonbitstack/mooncrypt@0.8.0",
-  "moonbitstack/moonseed@0.3.0",
-  "moonbitstack/moonbase@0.8.0",
-  "moonbitstack/moonvar@0.5.0",
-  "moonbitstack/moonknob@0.5.0",
-  "moonbitstack/moonrand@0.4.0",
+  "moonbitstack/mooncrypt@0.9.1",
+  "moonbitstack/moonseed@0.4.0",
+  "moonbitstack/moonbase@0.9.0",
+  "moonbitstack/moonvar@0.6.0",
+  "moonbitstack/moonknob@0.5.1",
+  "moonbitstack/moonrand@0.5.0",
 }
 
 preferred_target = "wasm-gc"
