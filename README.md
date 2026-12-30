@@ -143,6 +143,14 @@ assert_true(@nanoid.is_cuid(cgen.next()))
 - `moon prove src/laws` — 7 Z3 formal theorems (`UNSAT`)
 - CI checks all 4 targets across `ubuntu-26.04`, `macos-26`, and `windows-2025`, plus cross-language interop (`Go`, `Rust`, `Python`), snippet compilation, and mutation testing (`scripts/mutation_check.py`).
 
+## Conformance
+
+CI (`.github/workflows/ci.yml`) runs across `ubuntu-26.04`, `macos-26`, and `windows-2025`:
+
+- `moon check --target all --deny-warn`, `moon build --target all`, and `moon test --target all`
+- Native execution of `src/examples/*`, `moon fmt` cleanliness, `moon info --target all` interface sync, `agentskills validate`, `scripts/check_snippets.py`, and `scripts/mutation_check.py` (Linux)
+- `interop` job on `ubuntu-26.04`: `scripts/check_interop.py` cross-implementation round-trips (MoonBit, Go, Rust, Python), `scripts/gen_vectors.py go` / `rust` vector checks against `src/go_test.mbt` and `src/rust_test.mbt`, and `moon prove src/laws` with Z3
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).
